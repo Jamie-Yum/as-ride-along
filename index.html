@@ -81,6 +81,7 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .sum-m{display:none}
 .stops{display:flex;flex-direction:column;gap:6px}
 .stop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;color:var(--ink)}
+.stop{scroll-margin-top:120px}
 .stop.sel{border-color:var(--accent);background:var(--accent-soft)}
 .stop .t{font-family:var(--f-mono);font-size:.82rem;color:var(--accent);font-variant-numeric:tabular-nums}
 .stop .n{font-weight:600;font-size:.92rem;min-width:0}
@@ -196,7 +197,7 @@ const HYP=[
    pick2:{f:"after",label:"과정 설명 후",opts:["이해됨","조금 누그러짐","그래도 불만"]}},
 ];
 
-const S={data:{},db:null,pending:{},timers:{},tab:"guide",sel:{},stopsKey:{}};
+const S={data:{},db:null,pending:{},timers:{},tab:"guide",sel:{},stopsKey:{},closed:{}};
 try{S.sel=JSON.parse(localStorage.getItem("sel")||"{}")}catch(e){}
 try{S.tab=localStorage.getItem("tab")||"guide"}catch(e){}
 const $=(s,r=document)=>r.querySelector(s);
@@ -278,7 +279,7 @@ function visitView(v,i){
   <div class="card"><h2>방문 일정 <span class="hint" style="margin:0;font-weight:400">고객을 누르면 아래에 기록지가 열림 · 시간은 예상</span></h2>
     <div class="stops" id="${p}-stops"></div>
   </div>
-  <div id="${p}-form" class="form-area"></div>
+  <div id="${p}-home" hidden></div><div id="${p}-form" class="form-area"></div>
   <div class="card"><h2>오늘 전체 <span class="hint" style="margin:0;font-weight:400">이동 중·복귀 후</span></h2>
     <label class="f">엔지니어님 이야기 (이동 중 들은 현장 고충·의견)<textarea id="${p}-eng" data-path="${p}.engineer"></textarea></label>
     <label class="f" style="margin-top:10px">개선 아이디어<textarea id="${p}-idea" data-path="${p}.ideas"></textarea></label>
@@ -304,9 +305,25 @@ function selOf(vid){const list=stopsOf(vid);const s=S.sel[vid];return list.find(
 function renderStops(vid){
   const el=$(`#${vid}-stops`);if(!el)return;
   const list=stopsOf(vid),cur=selOf(vid);
+  const key=JSON.stringify(list)+"|"+(cur?cur.id:"");
+  if(el.dataset.key===key){
+    list.forEach(st=>{const b=el.querySelector(`.stop[data-stop="${vid}|${st.id}"] .badges`);if(b)b.innerHTML=badges(st,get(S.data,`${vid}.rec.${st.id}`))});
+    placeForm(vid);return;
+  }
+  el.dataset.key=key;
+  const f=$(`#${vid}-form`),home=$(`#${vid}-home`);if(f&&el.contains(f))home.after(f);
   if(!list.length){el.innerHTML=`<p class="empty" style="margin:0">아직 방문 일정이 없습니다. 일정을 받으면 여기에 추가됩니다.</p>`;return}
   el.innerHTML=list.map((st,n)=>`<button type="button" class="stop ${cur&&cur.id===st.id?"sel":""}" data-stop="${vid}|${esc(st.id)}"><span class="t">${n+1}. ${esc(st.time)}</span><span class="n">${esc(st.name)}<span class="a">${esc(st.area)} · ${esc((st.item||"").split(" (")[0])}</span></span><span class="badges">${badges(st,get(S.data,`${vid}.rec.${st.id}`))}</span></button>`).join("");
+  placeForm(vid);
 }
+const MQ=matchMedia("(max-width:640px)");
+function placeForm(vid){
+  const f=$(`#${vid}-form`),home=$(`#${vid}-home`),btn=document.querySelector(`.stop.sel[data-stop^="${vid}|"]`);
+  if(!f||!home)return;
+  if(MQ.matches&&btn){if(btn.nextElementSibling!==f)btn.after(f);f.hidden=!!S.closed[vid];btn.setAttribute("aria-expanded",!S.closed[vid])}
+  else{if(home.nextElementSibling!==f)home.after(f);f.hidden=false}
+}
+MQ.addEventListener?.("change",()=>VISITS.forEach(v=>placeForm(v.id)));
 function renderForm(vid){
   const el=$(`#${vid}-form`);if(!el)return;
   const st=selOf(vid);
@@ -434,7 +451,11 @@ function deepMerge(a,b){for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Arra
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-tab]");if(t){show(t.dataset.tab);if(t.closest(".pager"))window.scrollTo({top:0});return}
   const cp=e.target.closest("[data-copy]");if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>{cp.textContent="복사됨";setTimeout(()=>cp.textContent="복사",1200)}).catch(()=>{});return}
-  const sp=e.target.closest("[data-stop]");if(sp){const [vid,sid]=sp.dataset.stop.split("|");S.sel[vid]=sid;try{localStorage.setItem("sel",JSON.stringify(S.sel))}catch(e){}renderStops(vid);renderForm(vid);fill();$(`#${vid}-form`)?.scrollIntoView({block:"start",behavior:"smooth"});return}
+  const sp=e.target.closest("[data-stop]");if(sp){const [vid,sid]=sp.dataset.stop.split("|");
+    if(MQ.matches&&selOf(vid)?.id===sid&&!S.closed[vid]){S.closed[vid]=true;placeForm(vid);return}
+    S.closed[vid]=false;S.sel[vid]=sid;try{localStorage.setItem("sel",JSON.stringify(S.sel))}catch(e){}
+    renderStops(vid);renderForm(vid);fill();
+    (MQ.matches?document.querySelector(`.stop.sel[data-stop^="${vid}|"]`):$(`#${vid}-form`))?.scrollIntoView({block:"start",behavior:"smooth"});return}
   const c=e.target.closest(".chip");if(!c)return;
   const path=c.dataset.path,val=c.dataset.val,cur=get(S.data,path);
   let next;
