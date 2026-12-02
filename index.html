@@ -90,6 +90,7 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .b{font-size:.72rem;padding:1px 8px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
 .b.r{background:var(--bad-soft);color:var(--bad);border-color:transparent;font-weight:600}
 .b.n2{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-weight:600}
+.b.ch{background:var(--paper);color:var(--ink);white-space:normal}
 .b.ok{background:var(--good-soft);color:var(--good);border-color:transparent}
 .b.ing{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .form-area{display:flex;flex-direction:column;gap:18px;scroll-margin-top:90px}
@@ -300,7 +301,7 @@ function recState(r){
 }
 function badges(st,r){
   const s=recState(r);
-  return `<span class="b ${st.round&&st.round!=="1차"?"n2":""}">${esc(st.round||"")}</span>${st.alert?'<span class="b r">민원 주의</span>':""}${s==="done"?'<span class="b ok">기록 완료</span>':s==="ing"?'<span class="b ing">기록 중</span>':""}`;
+  return `<span class="b ${st.round&&st.round!=="1차"?"n2":""}">${esc(st.round||"")}</span>${st.alert?'<span class="b r">민원 주의</span>':""}${st.channel?`<span class="b ch">${esc(st.channel)}</span>`:""}${s==="done"?'<span class="b ok">기록 완료</span>':s==="ing"?'<span class="b ing">기록 중</span>':""}`;
 }
 function selOf(vid){const list=stopsOf(vid);const s=S.sel[vid];return list.find(x=>x.id===s)||list[0]}
 function renderStops(vid){
