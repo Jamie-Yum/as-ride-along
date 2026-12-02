@@ -168,7 +168,7 @@ const SUPA_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const TABLE="as_ride_visits";
 const VISITS=[
   {id:"v1",day:"12/3(목) 오전",team:"유영만팀",who:"제명",pickup:"군자"},
-  {id:"v2",day:"12/3(목) 오전",team:"정형진팀",who:"도지",pickup:"마포"},
+  {id:"v2",day:"12/3(목) 09~14시",team:"정형진팀",who:"도지",pickup:"마포",meet:"08:30 합류"},
   {id:"v3",day:"12/3(목) 오후",team:"최봉용팀",who:"석준",pickup:"송파"},
   {id:"v4",day:"다음 주 (연기)",team:"박상순팀",who:"태은",pickup:"송파"},
 ];
@@ -276,7 +276,7 @@ function visitView(v,i){
   const p=v.id;
   return `<section class="view" data-view="${p}" hidden>
   <div class="card"><h2><span class="tag">동행 ${i+1}</span>${v.day} · ${v.team}</h2>
-    <div class="meta"><span>동행 <b>${v.who}님</b></span><span data-tel="${v.id}" data-label="팀장 "></span><span>픽업 <b>${v.pickup}</b> → 오금 본사</span></div>
+    <div class="meta"><span>동행 <b>${v.who}님</b></span><span data-tel="${v.id}" data-label="팀장 "></span><span>픽업 <b>${v.pickup}</b>${v.meet?` (${v.meet})`:""} → 오금 본사</span></div>
   </div>
   <div class="card"><h2>방문 일정 <span class="hint" style="margin:0;font-weight:400">고객을 누르면 아래에 기록지가 열림 · 시간은 예상</span></h2>
     <div class="stops" id="${p}-stops"></div>
