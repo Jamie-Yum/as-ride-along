@@ -468,14 +468,17 @@ document.addEventListener("input",e=>{const el=e.target;if(!el.dataset.path)retu
 
 /* ---------- 시작 ---------- */
 $("#views").innerHTML=guideView()+VISITS.map(visitView).join("")+sumView();
-tabs();show(S.tab);fill();
+tabs();show(S.tab);
+if(window.PRELOAD){Object.assign(S.data,structuredClone(window.PRELOAD.rows));$("#offline").textContent=`미리보기 파일 · ${window.PRELOAD.at} 기준 데이터. 여기서 입력한 내용은 저장되지 않습니다.`}
+fill();
+const offline=()=>{status(window.PRELOAD?"미리보기 (저장 안 됨)":"오프라인");$("#offline").hidden=false};
 (async()=>{
-  if(!window.supabase){status("오프라인");$("#offline").hidden=false;return}
+  if(!window.supabase){offline();return}
   const db=window.supabase.createClient(SUPA_URL,SUPA_KEY);
   const apply=rows=>{rows.forEach(r=>{S.data[r.id]=structuredClone(r.data||{})});for(const [p,v] of Object.entries(S.pending))setIn(S.data,p,v);fill()};
   const load=async()=>{const {data,error}=await db.from(TABLE).select("id,data");if(error)throw error;apply(data);return data};
   try{await load();S.db=db;status("실시간 공유 중")}
-  catch(e){status("오프라인");$("#offline").hidden=false;console.warn(e);return}
+  catch(e){offline();console.warn(e);return}
   db.channel("as-ride").on("postgres_changes",{event:"*",schema:"public",table:TABLE},p=>{if(p.new&&p.new.id)apply([p.new])}).subscribe();
   setInterval(()=>{if(!Object.keys(S.pending).length&&!document.hidden)load().catch(()=>{})},30000);
 })();
