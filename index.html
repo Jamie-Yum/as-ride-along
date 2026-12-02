@@ -78,6 +78,25 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .copy{font:inherit;font-size:.78rem;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 9px;cursor:pointer;margin-left:6px;text-decoration:none;display:inline-block;font-weight:600}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:10px 12px;font-size:.88rem}
 .sum-m{display:none}
+.stops{display:flex;flex-direction:column;gap:6px}
+.stop{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;font:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;color:var(--ink)}
+.stop.sel{border-color:var(--accent);background:var(--accent-soft)}
+.stop .t{font-family:var(--f-mono);font-size:.82rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.stop .n{font-weight:600;font-size:.92rem;min-width:0}
+.stop .a{display:block;color:var(--muted);font-size:.8rem;font-weight:400}
+.badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.b{font-size:.72rem;padding:1px 8px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.b.r{background:var(--bad-soft);color:var(--bad);border-color:transparent;font-weight:600}
+.b.n2{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-weight:600}
+.b.ok{background:var(--good-soft);color:var(--good);border-color:transparent}
+.b.ing{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.form-area{display:flex;flex-direction:column;gap:18px;scroll-margin-top:90px}
+.form-area:empty{display:none}
+.info dl{display:grid;grid-template-columns:80px minmax(0,1fr);gap:6px 10px;margin:0;font-size:.9rem}
+.info dt{color:var(--muted);font-size:.8rem;padding-top:2px}
+.info dd{margin:0;min-width:0}
+.note{background:var(--warn-soft);border-radius:6px;padding:8px 10px;font-size:.88rem}
+.note.r{background:var(--bad-soft)}
 .sum-m .blk{border-top:1px solid var(--line);padding-block:12px;display:flex;flex-direction:column;gap:8px}
 .sum-m .blk:first-child{border-top:0;padding-top:0}
 .sum-m .blk>b{font-size:.9rem}
@@ -113,6 +132,10 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
   .sched td{border:0;padding:0}
   .sched td:nth-child(1){grid-column:1/-1;font-weight:600}
   .sched td:nth-child(4){grid-column:1/-1}
+  .stop{grid-template-columns:minmax(0,1fr);gap:3px;padding:12px}
+  .stop .badges{justify-content:flex-start;margin-top:3px}
+  .form-area{gap:12px}
+  .info dl{grid-template-columns:68px minmax(0,1fr)}
   .sum-t{display:none}
   .sum-m{display:block}
 }
@@ -171,7 +194,8 @@ const HYP=[
    pick2:{f:"after",label:"과정 설명 후",opts:["이해됨","조금 누그러짐","그래도 불만"]}},
 ];
 
-const S={data:{},db:null,pending:{},timers:{},tab:"guide"};
+const S={data:{},db:null,pending:{},timers:{},tab:"guide",sel:{},stopsKey:{}};
+try{S.sel=JSON.parse(localStorage.getItem("sel")||"{}")}catch(e){}
 try{S.tab=localStorage.getItem("tab")||"guide"}catch(e){}
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -181,7 +205,7 @@ const status=t=>{$("#status").textContent=t};
 
 /* ---------- 화면 구성 ---------- */
 function tabs(){
-  const items=[["guide","공통 가이드","질문·관찰·일정"],...VISITS.map((v,i)=>[v.id,`동행 ${i+1} · ${v.who}`,`${v.day} ${v.team}`]),["sum","종합 비교","4건 한눈에"]];
+  const items=[["guide","공통 가이드","질문·관찰·일정"],...VISITS.map((v,i)=>[v.id,`동행 ${i+1} · ${v.who}`,`${v.day} ${v.team}`]),["sum","종합 비교","고객별 한눈에"]];
   $("#tabs").innerHTML=items.map(([id,a,b])=>`<button role="tab" id="tab-${id}" data-tab="${id}" aria-selected="${S.tab===id}">${esc(a)}<small>${esc(b)}</small></button>`).join("");
 }
 function show(id){
@@ -211,7 +235,7 @@ function guideView(){
     <ul class="plain" style="margin-top:10px">
       <li>자택 근처 역에서 픽업 → 종료 후 오금 본사 하차</li>
       <li>픽업 시간·장소는 <b>전날</b> 담당 팀장님과 직접 통화로 확정 </li>
-      <li>고객 유형(1차/N차, 품목, 접수 채널)은 동행 2일 전 공유 → 각 동행 탭 상단에 입력</li>
+      <li>고객별 방문 일정(시간·지역·모델·증상·특이사항)은 각 동행 탭에 들어 있음. 민원 주의 건은 미리 읽고 가기</li>
     </ul>
   </div>
   <div class="card"><h2>현장 진행 순서</h2>
@@ -249,42 +273,12 @@ function visitView(v,i){
   <div class="card"><h2><span class="tag">동행 ${i+1}</span>${v.day} · ${v.team}</h2>
     <div class="meta"><span>동행 <b>${v.who}님</b></span><span data-tel="${v.id}" data-label="팀장 "></span><span>픽업 <b>${v.pickup}</b> → 오금 본사</span></div>
   </div>
-  <div class="card"><h2>고객 정보 <span class="hint" style="margin:0;font-weight:400">동행 2일 전 입력</span></h2>
-    <div class="grid">
-      <label class="f">고객명<input type="text" id="${p}-name" data-path="${p}.cust.name" placeholder="예: 김OO"></label>
-      <label class="f">지역<input type="text" id="${p}-area" data-path="${p}.cust.area" placeholder="예: 성남 분당"></label>
-      <label class="f">품목·모델<input type="text" id="${p}-item" data-path="${p}.cust.item" placeholder="예: T50 AIR"></label>
-      <label class="f">접수 증상<input type="text" id="${p}-symptom" data-path="${p}.cust.symptom" placeholder="예: 가스실린더 내려앉음"></label>
-    </div>
-    <h3>방문 차수</h3>${chips(p+".cust.round",["1차","N차"])}
-    <h3>접수 채널</h3>${chips(p+".cust.channel",["전화","AS 신청 페이지","매장","자사몰·쇼핑몰","기타"])}
+  <div class="card"><h2>방문 일정 <span class="hint" style="margin:0;font-weight:400">고객을 누르면 아래에 기록지가 열림 · 시간은 예상</span></h2>
+    <div class="stops" id="${p}-stops"></div>
   </div>
-  <div class="card"><h2>방문 기록</h2>
-    <div class="grid">
-      <label class="f">도착 시각<input type="time" id="${p}-arrive" data-path="${p}.visit.arrive"></label>
-      <label class="f">종료 시각<input type="time" id="${p}-end" data-path="${p}.visit.end"></label>
-    </div>
-    <h3>결과</h3>${chips(p+".visit.result",[["현장 종결","g"],["부품 주문·재방문","w"],["교체·회수","w"],["미해결","b"]])}
-  </div>
-  <div class="card"><h2>관찰 포인트 <span class="tag">가설 1</span></h2>
-    ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${p}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄"></div>`).join("")}
-  </div>
-  <div class="card"><h2>가설 확인</h2>
-    <div class="consent"><input type="checkbox" id="${p}-consent" data-path="${p}.consent"><label for="${p}-consent">인터뷰 전 고객 동의를 받음 (본사 소속 밝힘, 개선 목적, 성함 비공개)</label></div>
-    ${HYP.map(h=>`<div class="hyp">
-      <div><span class="tag" style="font-family:var(--f-mono);font-size:.72rem;color:var(--accent)">${h.tag}</span></div>
-      <div class="claim">${esc(h.claim)}</div>
-      ${h.q?`<div class="q">${esc(h.q)}</div>`:""}
-      ${h.pick?`<label class="f">${h.pick.label}</label>${chips(`${p}.hyp.${h.k}.${h.pick.f}`,h.pick.opts)}`:""}
-      ${h.pick2?`<label class="f">${h.pick2.label}</label>${chips(`${p}.hyp.${h.k}.${h.pick2.f}`,h.pick2.opts)}`:""}
-      ${h.multi?`<label class="f">${h.multi.label}</label>${chips(`${p}.hyp.${h.k}.${h.multi.f}`,h.multi.opts,true)}`:""}
-      <label class="f">${h.q?"고객 답변 (표현 그대로)":"판단 근거"}<textarea id="${p}-${h.k}-m" data-path="${p}.hyp.${h.k}.m" placeholder="${esc(h.note||"고객이 한 말을 따옴표로")}"></textarea></label>
-      <label class="f">이 건에서 가설은</label>${chips(`${p}.hyp.${h.k}.v`,VERDICT)}
-    </div>`).join("")}
-  </div>
-  <div class="card"><h2>내러티브</h2>
-    <label class="f">현장 이야기 (시간 순으로 자유롭게)<textarea class="lg" id="${p}-story" data-path="${p}.story" placeholder="도착부터 작별까지 인상적인 장면 위주로"></textarea></label>
-    <label class="f" style="margin-top:10px">엔지니어님 이야기 (이동 중 들은 현장 고충·의견)<textarea id="${p}-eng" data-path="${p}.engineer"></textarea></label>
+  <div id="${p}-form" class="form-area"></div>
+  <div class="card"><h2>오늘 전체 <span class="hint" style="margin:0;font-weight:400">이동 중·복귀 후</span></h2>
+    <label class="f">엔지니어님 이야기 (이동 중 들은 현장 고충·의견)<textarea id="${p}-eng" data-path="${p}.engineer"></textarea></label>
     <label class="f" style="margin-top:10px">개선 아이디어<textarea id="${p}-idea" data-path="${p}.ideas"></textarea></label>
     <p class="status" id="${p}-saved" style="margin:10px 0 0"></p>
   </div>
@@ -292,30 +286,91 @@ function visitView(v,i){
   </section>`;
 }
 
+const stopsOf=vid=>{const s=get(S.data,vid+".stops");return Array.isArray(s)?s:[]};
+function recState(r){
+  if(!r)return "";
+  const v=HYP.filter(h=>get(r,`hyp.${h.k}.v`)).length;
+  if(v===HYP.length)return "done";
+  const any=v||r.story||r.consent||get(r,"visit.result")||OBS.some(o=>get(r,`obs.${o[0]}.r`));
+  return any?"ing":"";
+}
+function badges(st,r){
+  const s=recState(r);
+  return `<span class="b ${st.round&&st.round!=="1차"?"n2":""}">${esc(st.round||"")}</span>${st.alert?'<span class="b r">민원 주의</span>':""}${s==="done"?'<span class="b ok">기록 완료</span>':s==="ing"?'<span class="b ing">기록 중</span>':""}`;
+}
+function selOf(vid){const list=stopsOf(vid);const s=S.sel[vid];return list.find(x=>x.id===s)||list[0]}
+function renderStops(vid){
+  const el=$(`#${vid}-stops`);if(!el)return;
+  const list=stopsOf(vid),cur=selOf(vid);
+  if(!list.length){el.innerHTML=`<p class="empty" style="margin:0">아직 방문 일정이 없습니다. 일정을 받으면 여기에 추가됩니다.</p>`;return}
+  el.innerHTML=list.map((st,n)=>`<button type="button" class="stop ${cur&&cur.id===st.id?"sel":""}" data-stop="${vid}|${esc(st.id)}"><span class="t">${n+1}. ${esc(st.time)}</span><span class="n">${esc(st.name)}<span class="a">${esc(st.area)} · ${esc((st.item||"").split(" (")[0])}</span></span><span class="badges">${badges(st,get(S.data,`${vid}.rec.${st.id}`))}</span></button>`).join("");
+}
+function renderForm(vid){
+  const el=$(`#${vid}-form`);if(!el)return;
+  const st=selOf(vid);
+  if(!st){el.innerHTML="";el.dataset.sid="";return}
+  el.dataset.sid=st.id;
+  const p=`${vid}.rec.${st.id}`,k=`${vid}-${st.id}`,n=stopsOf(vid).indexOf(st)+1;
+  el.innerHTML=`
+  <div class="card info"><h2><span class="tag">${n}번 고객</span>${esc(st.time)} · ${esc(st.name)}</h2>
+    <div class="badges" style="justify-content:flex-start;margin-bottom:10px">${badges(st,null)}</div>
+    <dl>
+      <dt>지역</dt><dd>${esc(st.area)}</dd>
+      <dt>품목·모델</dt><dd>${esc(st.item)}</dd>
+      <dt>접수 증상</dt><dd>${esc(st.symptom)}</dd>
+      ${st.history?`<dt>이전 방문</dt><dd>${esc(st.history)}</dd>`:""}
+      <dt>채널</dt><dd>${esc(st.channel)}</dd>
+      <dt>접수·구매</dt><dd class="mono" style="font-family:var(--f-body)">접수 ${esc(st.received)} · 구매 ${esc(st.bought)}</dd>
+    </dl>
+    ${st.note&&st.note!=="없음"?`<div class="note ${st.alert?"r":""}" style="margin-top:10px"><b>특이사항</b><br>${esc(st.note)}</div>`:""}
+  </div>
+  <div class="card"><h2>방문 기록</h2>
+    <div class="grid">
+      <label class="f">도착 시각<input type="time" id="${k}-arrive" data-path="${p}.visit.arrive"></label>
+      <label class="f">종료 시각<input type="time" id="${k}-end" data-path="${p}.visit.end"></label>
+    </div>
+    <h3>결과</h3>${chips(p+".visit.result",[["현장 종결","g"],["부품 주문·재방문","w"],["교체·회수","w"],["미해결","b"]])}
+  </div>
+  <div class="card"><h2>관찰 포인트 <span class="tag">가설 1</span></h2>
+    ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${k}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄"></div>`).join("")}
+  </div>
+  <div class="card"><h2>가설 확인</h2>
+    <div class="consent"><input type="checkbox" id="${k}-consent" data-path="${p}.consent"><label for="${k}-consent">인터뷰 전 고객 동의를 받음 (본사 소속 밝힘, 개선 목적, 성함 비공개)</label></div>
+    ${HYP.map(h=>`<div class="hyp">
+      <div><span class="tag" style="font-family:var(--f-mono);font-size:.72rem;color:var(--accent)">${h.tag}</span></div>
+      <div class="claim">${esc(h.claim)}</div>
+      ${h.q?`<div class="q">${esc(h.q)}</div>`:""}
+      ${h.pick?`<label class="f">${h.pick.label}</label>${chips(`${p}.hyp.${h.k}.${h.pick.f}`,h.pick.opts)}`:""}
+      ${h.pick2?`<label class="f">${h.pick2.label}</label>${chips(`${p}.hyp.${h.k}.${h.pick2.f}`,h.pick2.opts)}`:""}
+      ${h.multi?`<label class="f">${h.multi.label}</label>${chips(`${p}.hyp.${h.k}.${h.multi.f}`,h.multi.opts,true)}`:""}
+      <label class="f">${h.q?"고객 답변 (표현 그대로)":"판단 근거"}<textarea id="${k}-${h.k}-m" data-path="${p}.hyp.${h.k}.m" placeholder="${esc(h.note||"고객이 한 말을 따옴표로")}"></textarea></label>
+      <label class="f">이 고객 건에서 가설은</label>${chips(`${p}.hyp.${h.k}.v`,VERDICT)}
+    </div>`).join("")}
+  </div>
+  <div class="card"><h2>현장 이야기</h2>
+    <label class="f">도착부터 작별까지 인상적인 장면 위주로<textarea class="lg" id="${k}-story" data-path="${p}.story"></textarea></label>
+  </div>`;
+}
+
 function renderSum(){
   const el=$("#sum-body");if(!el)return;
-  const d=S.data;
-  const head=`<tr><th style="width:150px">항목</th>${VISITS.map((v,i)=>`<th>동행 ${i+1} · ${esc(v.who)}<br><span class="hint">${esc(v.team)}</span></th>`).join("")}</tr>`;
-  const cell=fn=>VISITS.map(v=>`<td>${fn(d[v.id]||{})}</td>`).join("");
   const vtag=t=>{const m={"맞음":"b","일부 맞음":"w","아님":"g"};return t?`<span class="v ${m[t]||"n"}">${esc(t)}</span>`:`<span class="v n">미입력</span>`};
-  const txt=t=>t?`<p>${esc(t)}</p>`:`<span class="empty">–</span>`;
-  const rows=[
-    ["고객 유형",x=>txt([get(x,"cust.round"),get(x,"cust.item"),get(x,"cust.channel")].filter(Boolean).join(" · "))],
-    ["결과",x=>txt(get(x,"visit.result"))],
-    ["관찰 (아쉬움)",x=>{const o=OBS.filter(k=>get(x,`obs.${k[0]}.r`)==="아쉬움").map(k=>k[1]);return txt(o.join(", "))}],
-    ...HYP.map(h=>[h.tag,x=>{const extra=[h.pick&&get(x,`hyp.${h.k}.${h.pick.f}`),h.pick2&&get(x,`hyp.${h.k}.${h.pick2.f}`),h.multi&&(get(x,`hyp.${h.k}.${h.multi.f}`)||[]).join(", ")].filter(Boolean).join(" · ");
-      return vtag(get(x,`hyp.${h.k}.v`))+(extra?`<p class="hint" style="margin:0 0 4px">${esc(extra)}</p>`:"")+txt(get(x,`hyp.${h.k}.m`))}]),
-    ["개선 아이디어",x=>txt(x.ideas)],
-  ];
-  el.innerHTML=`<table class="sum"><thead>${head}</thead><tbody>${rows.map(([n,f])=>`<tr><th>${esc(n)}</th>${cell(f)}</tr>`).join("")}</tbody></table>`;
-  $("#sum-mobile").innerHTML=rows.map(([n,f])=>`<div class="blk"><b>${esc(n)}</b>${VISITS.map(v=>`<div class="row"><span class="who">${esc(v.who)}</span><div>${f(d[v.id]||{})}</div></div>`).join("")}</div>`).join("");
-  const tally=HYP.map(h=>{const c={};VISITS.forEach(v=>{const t=get(d[v.id]||{},`hyp.${h.k}.v`);if(t)c[t]=(c[t]||0)+1});const s=Object.entries(c).map(([k,n])=>`${k} ${n}`).join(" / ");return `<li><b>${esc(h.tag)}</b> · ${s?esc(s):'<span class="empty">아직 판정 없음</span>'}</li>`}).join("");
-  $("#sum-tally").innerHTML=tally;
+  const txt=t=>t?`<p>${esc(t)}</p>`:"";
+  const hcell=(r,h)=>{const extra=[h.pick&&get(r,`hyp.${h.k}.${h.pick.f}`),h.pick2&&get(r,`hyp.${h.k}.${h.pick2.f}`),h.multi&&(get(r,`hyp.${h.k}.${h.multi.f}`)||[]).join(", ")].filter(Boolean).join(" · ");
+    return vtag(get(r,`hyp.${h.k}.v`))+(extra?`<p class="hint" style="margin:0 0 4px">${esc(extra)}</p>`:"")+txt(get(r,`hyp.${h.k}.m`))};
+  const all=[];VISITS.forEach((v,vi)=>stopsOf(v.id).forEach((st,n)=>all.push({v,vi,st,n,r:get(S.data,`${v.id}.rec.${st.id}`)||{}})));
+  const who=x=>`<b>${esc(x.v.who)} · ${x.n+1}</b> ${esc(x.st.name)}<br><span class="hint">${esc(x.st.round)}${x.st.alert?" · 민원 주의":""} · ${esc((x.st.item||"").split(" (")[0])}</span>`;
+  const obsPoor=r=>OBS.filter(o=>get(r,`obs.${o[0]}.r`)==="아쉬움").map(o=>o[1]).join(", ");
+  el.innerHTML=`<table class="sum"><thead><tr><th style="width:170px">고객</th><th style="width:110px">결과 · 아쉬운 점</th>${HYP.map(h=>`<th>${esc(h.tag)}</th>`).join("")}</tr></thead><tbody>${all.map(x=>`<tr><td>${who(x)}</td><td>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}${obsPoor(x.r)?`<p class="hint" style="margin:4px 0 0">아쉬움: ${esc(obsPoor(x.r))}</p>`:""}</td>${HYP.map(h=>`<td>${hcell(x.r,h)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  $("#sum-mobile").innerHTML=all.map(x=>`<div class="blk"><div>${who(x)}</div><div class="row"><span class="who">결과</span><div>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}${obsPoor(x.r)?`<p class="hint" style="margin:0">아쉬움: ${esc(obsPoor(x.r))}</p>`:""}</div></div>${HYP.map(h=>`<div class="row"><span class="who">${esc(h.tag.split(" · ")[0])}</span><div>${hcell(x.r,h)}</div></div>`).join("")}</div>`).join("")||'<p class="empty">아직 일정이 없습니다.</p>';
+  $("#sum-tally").innerHTML=HYP.map(h=>{const c={};all.forEach(x=>{const t=get(x.r,`hyp.${h.k}.v`);if(t)c[t]=(c[t]||0)+1});const s=Object.entries(c).map(([k,n])=>`${k} ${n}`).join(" / ");return `<li><b>${esc(h.tag)}</b> · ${s?esc(s):'<span class="empty">아직 판정 없음</span>'}</li>`}).join("")+`<li class="hint">전체 ${all.length}건 중 기록 완료 ${all.filter(x=>recState(x.r)==="done").length}건</li>`;
+  $("#sum-ideas").innerHTML=VISITS.map(v=>{const e=get(S.data,v.id+".engineer"),i=get(S.data,v.id+".ideas");return (e||i)?`<div class="blk"><b>${esc(v.who)} · ${esc(v.team)}</b>${e?`<div class="row"><span class="who">엔지니어</span><div><p>${esc(e)}</p></div></div>`:""}${i?`<div class="row"><span class="who">아이디어</span><div><p>${esc(i)}</p></div></div>`:""}</div>`:""}).join("")||'<p class="empty" style="margin:0">아직 입력 없음</p>';
 }
 function sumView(){
   return `<section class="view" data-view="sum" hidden>
   <div class="card"><h2>가설별 판정 집계</h2><ul class="plain" id="sum-tally"></ul></div>
-  <div class="card"><h2>4건 비교</h2><p class="hint">각 동행 탭에 입력한 내용이 자동으로 모임. 보고서 작성 시 이 표를 기준으로.</p><div class="tbl sum-t" id="sum-body"></div><div class="sum-m" id="sum-mobile"></div></div>
+  <div class="card"><h2>고객별 비교</h2><p class="hint">각 동행 탭에서 고객별로 입력한 내용이 자동으로 모임. 보고서 작성 시 이 표를 기준으로.</p><div class="tbl sum-t" id="sum-body"></div><div class="sum-m" id="sum-mobile"></div></div>
+  <div class="card"><h2>엔지니어님 이야기 · 개선 아이디어</h2><div class="sum-m" style="display:block" id="sum-ideas"></div></div>
   </section>`;
 }
 
@@ -330,6 +385,9 @@ function fillTel(){
 }
 function fill(){
   fillTel();
+  VISITS.forEach(v=>{const key=JSON.stringify(stopsOf(v.id));const f=$(`#${v.id}-form`);const cur=selOf(v.id);
+    if(S.stopsKey[v.id]!==key||(f&&f.dataset.sid!==(cur?cur.id:""))){S.stopsKey[v.id]=key;renderForm(v.id)}
+    renderStops(v.id)});
   document.querySelectorAll("[data-path]").forEach(el=>{
     const path=el.dataset.path;if(S.pending[path]!==undefined)return;
     const val=get(S.data,path);
@@ -374,12 +432,13 @@ function deepMerge(a,b){for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Arra
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-tab]");if(t){show(t.dataset.tab);if(t.closest(".pager"))window.scrollTo({top:0});return}
   const cp=e.target.closest("[data-copy]");if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>{cp.textContent="복사됨";setTimeout(()=>cp.textContent="복사",1200)}).catch(()=>{});return}
+  const sp=e.target.closest("[data-stop]");if(sp){const [vid,sid]=sp.dataset.stop.split("|");S.sel[vid]=sid;try{localStorage.setItem("sel",JSON.stringify(S.sel))}catch(e){}renderStops(vid);renderForm(vid);fill();$(`#${vid}-form`)?.scrollIntoView({block:"start",behavior:"smooth"});return}
   const c=e.target.closest(".chip");if(!c)return;
   const path=c.dataset.path,val=c.dataset.val,cur=get(S.data,path);
   let next;
   if(c.dataset.multi){const arr=Array.isArray(cur)?[...cur]:[];next=arr.includes(val)?arr.filter(x=>x!==val):[...arr,val]}
   else next=cur===val?"":val;
-  change(path,next);
+  change(path,next);renderStops(path.split(".")[0]);
   document.querySelectorAll(`.chip[data-path="${path}"]`).forEach(b=>b.classList.toggle("on",c.dataset.multi?next.includes(b.dataset.val):b.dataset.val===next));
 });
 document.addEventListener("input",e=>{const el=e.target;if(!el.dataset.path)return;change(el.dataset.path,el.type==="checkbox"?el.checked:el.value)});
