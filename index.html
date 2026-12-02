@@ -75,7 +75,7 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .v.g{background:var(--good-soft);color:var(--good)} .v.w{background:var(--warn-soft);color:var(--warn)} .v.b{background:var(--bad-soft);color:var(--bad)} .v.n{background:var(--bg);color:var(--muted)}
 .sum td p{margin:0;white-space:pre-wrap}
 .empty{color:var(--muted)}
-.copy{font:inherit;font-size:.78rem;border:1px solid var(--line);background:var(--paper);color:var(--accent);border-radius:4px;padding:1px 7px;cursor:pointer;margin-left:4px}
+.copy{font:inherit;font-size:.78rem;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 9px;cursor:pointer;margin-left:6px;text-decoration:none;display:inline-block;font-weight:600}
 .banner{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:10px 12px;font-size:.88rem}
 .sum-m{display:none}
 .sum-m .blk{border-top:1px solid var(--line);padding-block:12px;display:flex;flex-direction:column;gap:8px}
@@ -112,6 +112,7 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
   .sched tr{border-bottom:1px solid var(--line);padding-block:10px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
   .sched td{border:0;padding:0}
   .sched td:nth-child(1){grid-column:1/-1;font-weight:600}
+  .sched td:nth-child(4){grid-column:1/-1}
   .sum-t{display:none}
   .sum-m{display:block}
 }
@@ -204,12 +205,12 @@ function guideView(){
     </ul>
   </div>
   <div class="card"><h2>일정·연락처</h2>
-    <div class="tbl"><table class="sched"><thead><tr><th>일시</th><th>동행</th><th>엔지니어팀</th><th>픽업</th></tr></thead><tbody>
-    ${VISITS.map(v=>`<tr><td class="mono">${v.day}</td><td>${v.who}님</td><td>${v.team}</td><td>${v.pickup}역 인근</td></tr>`).join("")}
+    <div class="tbl"><table class="sched"><thead><tr><th>일시</th><th>동행</th><th>엔지니어팀</th><th>팀장 연락처</th><th>픽업</th></tr></thead><tbody>
+    ${VISITS.map(v=>`<tr><td class="mono">${v.day}</td><td>${v.who}님</td><td>${v.team}</td><td data-tel="${v.id}"></td><td>${v.pickup}역 인근</td></tr>`).join("")}
     </tbody></table></div>
     <ul class="plain" style="margin-top:10px">
       <li>자택 근처 역에서 픽업 → 종료 후 오금 본사 하차</li>
-      <li>픽업 시간·장소는 <b>전날</b> 담당 팀장님과 직접 통화로 확정 (연락처는 단톡방 공지 참고)</li>
+      <li>픽업 시간·장소는 <b>전날</b> 담당 팀장님과 직접 통화로 확정 </li>
       <li>고객 유형(1차/N차, 품목, 접수 채널)은 동행 2일 전 공유 → 각 동행 탭 상단에 입력</li>
     </ul>
   </div>
@@ -246,7 +247,7 @@ function visitView(v,i){
   const p=v.id;
   return `<section class="view" data-view="${p}" hidden>
   <div class="card"><h2><span class="tag">동행 ${i+1}</span>${v.day} · ${v.team}</h2>
-    <div class="meta"><span>동행 <b>${v.who}님</b></span><span>픽업 <b>${v.pickup}</b> → 오금 본사</span></div>
+    <div class="meta"><span>동행 <b>${v.who}님</b></span><span data-tel="${v.id}" data-label="팀장 "></span><span>픽업 <b>${v.pickup}</b> → 오금 본사</span></div>
   </div>
   <div class="card"><h2>고객 정보 <span class="hint" style="margin:0;font-weight:400">동행 2일 전 입력</span></h2>
     <div class="grid">
@@ -319,7 +320,16 @@ function sumView(){
 }
 
 /* ---------- 값 채우기 ---------- */
+function fillTel(){
+  document.querySelectorAll("[data-tel]").forEach(el=>{
+    const t=String(get(S.data,el.dataset.tel+".tel")||"");
+    if(el.dataset.shown===t)return;el.dataset.shown=t;
+    if(!t){el.textContent="";return}
+    el.innerHTML=`${esc(el.dataset.label||"")}<span class="mono">${esc(t)}</span><a class="copy" href="tel:${esc(t.replace(/[^0-9+]/g,""))}">전화</a>`;
+  });
+}
 function fill(){
+  fillTel();
   document.querySelectorAll("[data-path]").forEach(el=>{
     const path=el.dataset.path;if(S.pending[path]!==undefined)return;
     const val=get(S.data,path);
