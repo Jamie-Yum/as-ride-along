@@ -347,7 +347,7 @@ function renderForm(vid){
       <label class="f">도착 시각<input type="time" id="${k}-arrive" data-path="${p}.visit.arrive"></label>
       <label class="f">종료 시각<input type="time" id="${k}-end" data-path="${p}.visit.end"></label>
     </div>
-    <h3>결과</h3>${chips(p+".visit.result",[["현장 종결","g"],["부품 주문·재방문","w"],["교체·회수","w"],["미해결","b"]])}
+    <h3>결과</h3>${chips(p+".visit.result",[["현장 종결","g"],["부품 주문·재방문","w"],["교체·회수","w"],["미해결","b"],["확인 못함",""]])}
   </div>
   <div class="card"><h2>관찰 포인트 <span class="tag">가설 1</span></h2>
     ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${k}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄"></div>`).join("")}
