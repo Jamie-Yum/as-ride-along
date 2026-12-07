@@ -57,7 +57,7 @@ textarea.lg{min-height:140px}
 .obs .name{font-size:.9rem}
 .obs .name small{display:block;color:var(--muted);font-size:.78rem}
 .obs input{padding:6px 8px;font-size:.86rem}
-@media (max-width:640px){.obs{grid-template-columns:1fr}}
+@media (max-width:640px){.obs{grid-template-columns:1fr}.form-area{padding:8px;border-radius:10px}}
 .meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.88rem}
 .meta b{font-weight:600}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
@@ -95,7 +95,23 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .stop.cx{opacity:.55}.stop.cx .n{text-decoration:line-through}
 .b.ok{background:var(--good-soft);color:var(--good);border-color:transparent}
 .b.ing{background:var(--accent-soft);color:var(--accent);border-color:transparent}
-.form-area{display:flex;flex-direction:column;gap:18px;scroll-margin-top:90px}
+.form-area{display:flex;flex-direction:column;gap:14px;scroll-margin-top:90px;background:#F3F6FA;border:1px solid var(--line);border-radius:12px;padding:14px}
+/* 구역 구분: 구역마다 색 하나 */
+.sec{--sc:var(--accent);--sc-soft:var(--accent-soft);border-left:5px solid var(--sc)}
+.sec>h2{color:var(--sc)}
+.sec>h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--sc);align-self:center;flex:none}
+.sec .num{font-family:var(--f-mono);font-size:.8rem;color:var(--paper);background:var(--sc);border-radius:4px;padding:1px 7px;align-self:center}
+.s-info{--sc:#475569;--sc-soft:#EEF2F6}
+.card.s-info.info{background:var(--sc-soft);border-color:transparent;border-left-color:var(--sc)}
+.s-visit{--sc:#1F4FB8;--sc-soft:#E6EDFB}
+.s-hyp{--sc:#6B3FBF;--sc-soft:#F1EBFB}
+.s-story{--sc:#1E7F4F;--sc-soft:#E3F3EA}
+.s-obs{--sc:#0E7C86;--sc-soft:#E1F3F4}
+.s-day{--sc:#A86200;--sc-soft:#FBF0DC}
+.s-hyp .hyp{background:var(--sc-soft);border:0;border-radius:8px;padding:12px 14px;margin-top:10px}
+.s-hyp .hyp:first-of-type{margin-top:0;padding-top:12px}
+.s-hyp .hyp .claim{background:var(--paper)}
+.s-hyp .q::before{color:var(--sc)}
 .form-area:empty{display:none}
 .info dl{display:grid;grid-template-columns:80px minmax(0,1fr);gap:6px 10px;margin:0;font-size:.9rem}
 .info dt{color:var(--muted);font-size:.8rem;padding-top:2px}
@@ -276,14 +292,14 @@ function visitView(v,i){
   <div class="card"><h2><span class="tag">동행 ${i+1}</span>${v.day} · ${v.team}</h2>
     <div class="meta"><span>동행 <b>${v.who}님</b></span><span data-tel="${v.id}" data-label="팀장 "></span><span>픽업 <b>${v.pickup}</b>${v.meet?` (${v.meet})`:""} → 오금 본사</span></div>
   </div>
-  <div class="card"><h2>방문 일정 <span class="hint" style="margin:0;font-weight:400">고객을 누르면 아래에 기록지가 열림 · 시간은 예상</span></h2>
+  <div class="card sec s-info"><h2>방문 일정 <span class="hint" style="margin:0;font-weight:400">고객을 누르면 아래에 기록지가 열림 · 시간은 예상</span></h2>
     <div class="stops" id="${p}-stops"></div>
   </div>
   <div id="${p}-home" hidden></div><div id="${p}-form" class="form-area"></div>
-  <div class="card"><h2>관찰 포인트 <span class="tag">가설 1</span> <span class="hint" style="margin:0;font-weight:400">오늘 방문 전체를 종합해서</span></h2>
+  <div class="card sec s-obs"><h2>관찰 포인트 <span class="tag">가설 1</span> <span class="hint" style="margin:0;font-weight:400">오늘 방문 전체를 종합해서</span></h2>
     ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${p}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄 (몇 번 고객인지)"></div>`).join("")}
   </div>
-  <div class="card"><h2>오늘 전체 <span class="hint" style="margin:0;font-weight:400">이동 중·복귀 후</span></h2>
+  <div class="card sec s-day"><h2>오늘 전체 <span class="hint" style="margin:0;font-weight:400">이동 중·복귀 후</span></h2>
     <label class="f">엔지니어님 이야기 (이동 중 들은 현장 고충·의견)<textarea id="${p}-eng" data-path="${p}.engineer"></textarea></label>
     <label class="f" style="margin-top:10px">개선 아이디어<textarea id="${p}-idea" data-path="${p}.ideas"></textarea></label>
     <p class="status" id="${p}-saved" style="margin:10px 0 0"></p>
@@ -333,7 +349,7 @@ function renderForm(vid){
   el.dataset.sid=st.id;
   const p=`${vid}.rec.${st.id}`,k=`${vid}-${st.id}`,n=stopsOf(vid).indexOf(st)+1;
   el.innerHTML=`
-  <div class="card info"><h2><span class="tag">${n}번 고객</span>${esc(st.time)} · ${esc(st.name)}</h2>
+  <div class="card info sec s-info"><h2><span class="tag">${n}번 고객</span>${esc(st.time)} · ${esc(st.name)}</h2>
     <div class="badges" style="justify-content:flex-start;margin-bottom:10px">${badges(st,null)}</div>
     <dl>
       <dt>지역</dt><dd>${esc(st.area)}</dd>
@@ -345,17 +361,17 @@ function renderForm(vid){
     </dl>
     ${st.note&&st.note!=="없음"?`<div class="note ${st.alert?"r":""}" style="margin-top:10px"><b>특이사항</b><br>${esc(st.note)}</div>`:""}
   </div>
-  <div class="card"><h2>방문 기록</h2>
+  <div class="card sec s-visit"><h2><span class="num">1</span>방문 기록</h2>
     <div class="grid">
       <label class="f">도착 시각<input type="time" id="${k}-arrive" data-path="${p}.visit.arrive"></label>
       <label class="f">종료 시각<input type="time" id="${k}-end" data-path="${p}.visit.end"></label>
     </div>
     <h3>결과</h3>${chips(p+".visit.result",[["현장 종결","g"],["부품 주문·재방문","w"],["교체·회수","w"],["미해결","b"],["확인 못함",""]])}
   </div>
-  <div class="card"><h2>가설 확인</h2>
+  <div class="card sec s-hyp"><h2><span class="num">2</span>가설 확인</h2>
     <div class="consent"><input type="checkbox" id="${k}-consent" data-path="${p}.consent"><label for="${k}-consent">인터뷰 전 고객 동의를 받음 (본사 소속 밝힘, 개선 목적, 성함 비공개)</label></div>
     ${HYP.map(h=>`<div class="hyp">
-      <div><span class="tag" style="font-family:var(--f-mono);font-size:.72rem;color:var(--accent)">${h.tag}</span></div>
+      <div><span class="tag" style="font-family:var(--f-mono);font-size:.72rem;color:var(--sc);font-weight:600">${h.tag}</span></div>
       <div class="claim">${esc(h.claim)}</div>
       ${h.q?`<div class="q">${esc(h.q)}</div>`:""}
       ${h.pick?`<label class="f">${h.pick.label}</label>${chips(`${p}.hyp.${h.k}.${h.pick.f}`,h.pick.opts)}`:""}
@@ -364,7 +380,7 @@ function renderForm(vid){
       <label class="f">${h.q?"고객 답변 (표현 그대로)":"판단 근거"}<textarea id="${k}-${h.k}-m" data-path="${p}.hyp.${h.k}.m" placeholder="${esc(h.note||"고객이 한 말을 따옴표로")}"></textarea></label>
     </div>`).join("")}
   </div>
-  <div class="card"><h2>현장 이야기</h2>
+  <div class="card sec s-story"><h2><span class="num">3</span>현장 이야기</h2>
     <label class="f">도착부터 작별까지 인상적인 장면 위주로<textarea class="lg" id="${k}-story" data-path="${p}.story"></textarea></label>
   </div>`;
 }
@@ -387,10 +403,10 @@ function renderSum(){
 }
 function sumView(){
   return `<section class="view" data-view="sum" hidden>
-  <div class="card"><h2>기록 현황</h2><ul class="plain" id="sum-tally"></ul></div>
-  <div class="card"><h2>고객별 비교</h2><p class="hint">각 동행 탭에서 고객별로 입력한 내용이 자동으로 모임. 보고서 작성 시 이 표를 기준으로.</p><div class="tbl sum-t" id="sum-body"></div><div class="sum-m" id="sum-mobile"></div></div>
-  <div class="card"><h2>관찰 포인트 비교 <span class="tag">가설 1</span></h2><div class="sum-m" style="display:block" id="sum-obs"></div></div>
-  <div class="card"><h2>엔지니어님 이야기 · 개선 아이디어</h2><div class="sum-m" style="display:block" id="sum-ideas"></div></div>
+  <div class="card sec s-visit"><h2>기록 현황</h2><ul class="plain" id="sum-tally"></ul></div>
+  <div class="card sec s-hyp"><h2>고객별 비교</h2><p class="hint">각 동행 탭에서 고객별로 입력한 내용이 자동으로 모임. 보고서 작성 시 이 표를 기준으로.</p><div class="tbl sum-t" id="sum-body"></div><div class="sum-m" id="sum-mobile"></div></div>
+  <div class="card sec s-obs"><h2>관찰 포인트 비교 <span class="tag">가설 1</span></h2><div class="sum-m" style="display:block" id="sum-obs"></div></div>
+  <div class="card sec s-day"><h2>엔지니어님 이야기 · 개선 아이디어</h2><div class="sum-m" style="display:block" id="sum-ideas"></div></div>
   </section>`;
 }
 
