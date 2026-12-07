@@ -101,6 +101,10 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .sec>h2{color:var(--sc)}
 .sec>h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--sc);align-self:center;flex:none}
 .sec .num{font-family:var(--f-mono);font-size:.8rem;color:var(--paper);background:var(--sc);border-radius:4px;padding:1px 7px;align-self:center}
+.divider{display:flex;align-items:center;gap:10px;margin:10px 0 -4px;color:var(--muted);font-size:.8rem;font-weight:600;letter-spacing:.02em}
+.divider::before,.divider::after{content:"";flex:1;border-top:2px solid var(--line)}
+.divider::before{flex:0 0 14px}
+.form-area .divider{margin:2px 0 -2px}
 .s-info{--sc:#475569;--sc-soft:#EEF2F6}
 .card.s-info.info{background:var(--sc-soft);border-color:transparent;border-left-color:var(--sc)}
 .s-visit{--sc:#1F4FB8;--sc-soft:#E6EDFB}
@@ -292,10 +296,12 @@ function visitView(v,i){
   <div class="card"><h2><span class="tag">동행 ${i+1}</span>${v.day} · ${v.team}</h2>
     <div class="meta"><span>동행 <b>${v.who}님</b></span><span data-tel="${v.id}" data-label="팀장 "></span><span>픽업 <b>${v.pickup}</b>${v.meet?` (${v.meet})`:""} → 오금 본사</span></div>
   </div>
+  <div class="divider"><span>고객별 기록</span></div>
   <div class="card sec s-info"><h2>방문 일정 <span class="hint" style="margin:0;font-weight:400">고객을 누르면 아래에 기록지가 열림 · 시간은 예상</span></h2>
     <div class="stops" id="${p}-stops"></div>
   </div>
   <div id="${p}-home" hidden></div><div id="${p}-form" class="form-area"></div>
+  <div class="divider"><span>오늘 동행 전체 종합</span></div>
   <div class="card sec s-obs"><h2>관찰 포인트 <span class="tag">가설 1</span> <span class="hint" style="margin:0;font-weight:400">오늘 방문 전체를 종합해서</span></h2>
     ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${p}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄 (몇 번 고객인지)"></div>`).join("")}
   </div>
@@ -361,6 +367,7 @@ function renderForm(vid){
     </dl>
     ${st.note&&st.note!=="없음"?`<div class="note ${st.alert?"r":""}" style="margin-top:10px"><b>특이사항</b><br>${esc(st.note)}</div>`:""}
   </div>
+  <div class="divider"><span>기록 작성</span></div>
   <div class="card sec s-visit"><h2><span class="num">1</span>방문 기록</h2>
     <div class="grid">
       <label class="f">도착 시각<input type="time" id="${k}-arrive" data-path="${p}.visit.arrive"></label>
@@ -403,8 +410,10 @@ function renderSum(){
 }
 function sumView(){
   return `<section class="view" data-view="sum" hidden>
+  <div class="divider"><span>고객별 결과</span></div>
   <div class="card sec s-visit"><h2>기록 현황</h2><ul class="plain" id="sum-tally"></ul></div>
   <div class="card sec s-hyp"><h2>고객별 비교</h2><p class="hint">각 동행 탭에서 고객별로 입력한 내용이 자동으로 모임. 보고서 작성 시 이 표를 기준으로.</p><div class="tbl sum-t" id="sum-body"></div><div class="sum-m" id="sum-mobile"></div></div>
+  <div class="divider"><span>동행별 종합</span></div>
   <div class="card sec s-obs"><h2>관찰 포인트 비교 <span class="tag">가설 1</span></h2><div class="sum-m" style="display:block" id="sum-obs"></div></div>
   <div class="card sec s-day"><h2>엔지니어님 이야기 · 개선 아이디어</h2><div class="sum-m" style="display:block" id="sum-ideas"></div></div>
   </section>`;
