@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AS 현장동행 기록지</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
 /* 현장 작업지시서 느낌: 상단 탭 + 한 장짜리 기록 카드 */
 :root{
   --bg:#FFFFFF; --paper:#FFFFFF; --ink:#18202B; --muted:#5E6A7A; --line:#E1E6ED;
   --accent:#1F4FB8; --accent-soft:#E6EDFB; --good:#1E7F4F; --good-soft:#E3F3EA;
   --warn:#A86200; --warn-soft:#FBF0DC; --bad:#B3352B; --bad-soft:#F9E5E3;
-  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --f-body:"Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
   --f-mono:var(--f-body);
   color-scheme:light;
 }
@@ -98,13 +98,17 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .form-area{display:flex;flex-direction:column;gap:14px;scroll-margin-top:90px;background:#F3F6FA;border:1px solid var(--line);border-radius:12px;padding:14px}
 /* 구역 구분: 구역마다 색 하나 */
 .sec{--sc:var(--accent);--sc-soft:var(--accent-soft);border-left:5px solid var(--sc)}
-.sec>h2{color:var(--sc)}
-.sec>h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--sc);align-self:center;flex:none}
-.sec .num{font-family:var(--f-mono);font-size:.8rem;color:var(--paper);background:var(--sc);border-radius:4px;padding:1px 7px;align-self:center}
-.divider{display:flex;align-items:center;gap:10px;margin:10px 0 -4px;color:var(--muted);font-size:.8rem;font-weight:600;letter-spacing:.02em}
-.divider::before,.divider::after{content:"";flex:1;border-top:2px solid var(--line)}
+.sec>h2{color:var(--sc);font-size:1.25rem;font-weight:800;margin-bottom:14px}
+.sec>h2::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--sc);align-self:center;flex:none}
+.sec .num{font-family:var(--f-mono);font-size:1rem;font-weight:800;color:var(--paper);background:var(--sc);border-radius:4px;padding:1px 7px;align-self:center}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0 -2px;color:var(--ink);font-size:1.3rem;font-weight:800;letter-spacing:-.01em}
+.divider::before,.divider::after{content:"";flex:1;border-top:3px solid var(--ink);opacity:.18}
 .divider::before{flex:0 0 14px}
-.form-area .divider{margin:2px 0 -2px}
+.sec{scroll-margin-top:110px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 -4px}
+.toc-i{font:inherit;font-size:1rem;font-weight:700;color:var(--sc);background:var(--sc-soft);border:0;border-left:4px solid var(--sc);border-radius:6px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.toc-i .num{font-size:.8rem;color:var(--paper);background:var(--sc);border-radius:4px;padding:0 6px}
+.form-area .divider{margin:4px 0 0;font-size:1.1rem}
 .s-info{--sc:#475569;--sc-soft:#EEF2F6}
 .card.s-info.info{background:var(--sc-soft);border-color:transparent;border-left-color:var(--sc)}
 .s-visit{--sc:#1F4FB8;--sc-soft:#E6EDFB}
@@ -302,6 +306,7 @@ function visitView(v,i){
   </div>
   <div id="${p}-home" hidden></div><div id="${p}-form" class="form-area"></div>
   <div class="divider"><span>오늘 동행 전체 종합</span></div>
+  <div class="toc"><button type="button" class="toc-i s-obs" data-jump=".s-obs">관찰 포인트</button><button type="button" class="toc-i s-day" data-jump=".s-day">오늘 전체 (엔지니어 이야기·아이디어)</button></div>
   <div class="card sec s-obs"><h2>관찰 포인트 <span class="tag">가설 1</span> <span class="hint" style="margin:0;font-weight:400">오늘 방문 전체를 종합해서</span></h2>
     ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${p}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄 (몇 번 고객인지)"></div>`).join("")}
   </div>
@@ -368,6 +373,7 @@ function renderForm(vid){
     ${st.note&&st.note!=="없음"?`<div class="note ${st.alert?"r":""}" style="margin-top:10px"><b>특이사항</b><br>${esc(st.note)}</div>`:""}
   </div>
   <div class="divider"><span>기록 작성</span></div>
+  <div class="toc"><button type="button" class="toc-i s-visit" data-jump=".s-visit"><span class="num">1</span>방문 기록</button><button type="button" class="toc-i s-hyp" data-jump=".s-hyp"><span class="num">2</span>가설 확인</button><button type="button" class="toc-i s-story" data-jump=".s-story"><span class="num">3</span>현장 이야기</button></div>
   <div class="card sec s-visit"><h2><span class="num">1</span>방문 기록</h2>
     <div class="grid">
       <label class="f">도착 시각<input type="time" id="${k}-arrive" data-path="${p}.visit.arrive"></label>
@@ -411,9 +417,11 @@ function renderSum(){
 function sumView(){
   return `<section class="view" data-view="sum" hidden>
   <div class="divider"><span>고객별 결과</span></div>
+  <div class="toc"><button type="button" class="toc-i s-visit" data-jump=".s-visit">기록 현황</button><button type="button" class="toc-i s-hyp" data-jump=".s-hyp">고객별 비교</button></div>
   <div class="card sec s-visit"><h2>기록 현황</h2><ul class="plain" id="sum-tally"></ul></div>
   <div class="card sec s-hyp"><h2>고객별 비교</h2><p class="hint">각 동행 탭에서 고객별로 입력한 내용이 자동으로 모임. 보고서 작성 시 이 표를 기준으로.</p><div class="tbl sum-t" id="sum-body"></div><div class="sum-m" id="sum-mobile"></div></div>
   <div class="divider"><span>동행별 종합</span></div>
+  <div class="toc"><button type="button" class="toc-i s-obs" data-jump=".s-obs">관찰 포인트 비교</button><button type="button" class="toc-i s-day" data-jump=".s-day">엔지니어 이야기·아이디어</button></div>
   <div class="card sec s-obs"><h2>관찰 포인트 비교 <span class="tag">가설 1</span></h2><div class="sum-m" style="display:block" id="sum-obs"></div></div>
   <div class="card sec s-day"><h2>엔지니어님 이야기 · 개선 아이디어</h2><div class="sum-m" style="display:block" id="sum-ideas"></div></div>
   </section>`;
@@ -475,6 +483,7 @@ function deepMerge(a,b){for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Arra
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener("click",e=>{
+  const j=e.target.closest("[data-jump]");if(j){const box=j.closest(".form-area")||j.closest("section.view");box.querySelector(`.card${j.dataset.jump}`)?.scrollIntoView({block:"start",behavior:"smooth"});return}
   const t=e.target.closest("[data-tab]");if(t){show(t.dataset.tab);if(t.closest(".pager"))window.scrollTo({top:0});return}
   const cp=e.target.closest("[data-copy]");if(cp){navigator.clipboard?.writeText(cp.dataset.copy).then(()=>{cp.textContent="복사됨";setTimeout(()=>cp.textContent="복사",1200)}).catch(()=>{});return}
   const sp=e.target.closest("[data-stop]");if(sp){const [vid,sid]=sp.dataset.stop.split("|");
