@@ -280,6 +280,9 @@ function visitView(v,i){
     <div class="stops" id="${p}-stops"></div>
   </div>
   <div id="${p}-home" hidden></div><div id="${p}-form" class="form-area"></div>
+  <div class="card"><h2>관찰 포인트 <span class="tag">가설 1</span> <span class="hint" style="margin:0;font-weight:400">오늘 방문 전체를 종합해서</span></h2>
+    ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${p}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄 (몇 번 고객인지)"></div>`).join("")}
+  </div>
   <div class="card"><h2>오늘 전체 <span class="hint" style="margin:0;font-weight:400">이동 중·복귀 후</span></h2>
     <label class="f">엔지니어님 이야기 (이동 중 들은 현장 고충·의견)<textarea id="${p}-eng" data-path="${p}.engineer"></textarea></label>
     <label class="f" style="margin-top:10px">개선 아이디어<textarea id="${p}-idea" data-path="${p}.ideas"></textarea></label>
@@ -293,7 +296,7 @@ const stopsOf=vid=>{const s=get(S.data,vid+".stops");return Array.isArray(s)?s:[
 function recState(r){
   if(!r)return "";
   if(get(r,"visit.result")&&r.story)return "done";
-  const any=HYP.some(h=>get(r,`hyp.${h.k}`))||r.story||r.consent||get(r,"visit.result")||OBS.some(o=>get(r,`obs.${o[0]}.r`));
+  const any=HYP.some(h=>get(r,`hyp.${h.k}`))||r.story||r.consent||get(r,"visit.result");
   return any?"ing":"";
 }
 function badges(st,r){
@@ -349,9 +352,6 @@ function renderForm(vid){
     </div>
     <h3>결과</h3>${chips(p+".visit.result",[["현장 종결","g"],["부품 주문·재방문","w"],["교체·회수","w"],["미해결","b"],["확인 못함",""]])}
   </div>
-  <div class="card"><h2>관찰 포인트 <span class="tag">가설 1</span></h2>
-    ${OBS.map(o=>`<div class="obs"><div class="name">${o[1]}<small>${o[2]}</small></div>${chips(`${p}.obs.${o[0]}.r`,RATE)}<input type="text" id="${k}-obs-${o[0]}" data-path="${p}.obs.${o[0]}.m" placeholder="근거 장면 한 줄"></div>`).join("")}
-  </div>
   <div class="card"><h2>가설 확인</h2>
     <div class="consent"><input type="checkbox" id="${k}-consent" data-path="${p}.consent"><label for="${k}-consent">인터뷰 전 고객 동의를 받음 (본사 소속 밝힘, 개선 목적, 성함 비공개)</label></div>
     ${HYP.map(h=>`<div class="hyp">
@@ -377,17 +377,19 @@ function renderSum(){
     return (extra?`<p class="hint" style="margin:0 0 4px">${esc(extra)}</p>`:"")+txt(get(r,`hyp.${h.k}.m`))};
   const all=[];VISITS.forEach((v,vi)=>stopsOf(v.id).forEach((st,n)=>all.push({v,vi,st,n,r:get(S.data,`${v.id}.rec.${st.id}`)||{}})));
   const who=x=>`<b>${esc(x.v.who)} · ${x.n+1}</b> ${esc(x.st.name)}${x.st.canceled?" <span class=\"b x\">방문 취소</span>":""}<br><span class="hint">${esc(x.st.round)}${x.st.alert?" · 민원 주의":""} · ${esc((x.st.item||"").split(" (")[0])}</span>`;
-  const obsPoor=r=>OBS.filter(o=>get(r,`obs.${o[0]}.r`)==="아쉬움").map(o=>o[1]).join(", ");
-  el.innerHTML=`<table class="sum"><thead><tr><th style="width:170px">고객</th><th style="width:110px">결과 · 아쉬운 점</th>${HYP.map(h=>`<th>${esc(h.tag)}</th>`).join("")}</tr></thead><tbody>${all.map(x=>`<tr><td>${who(x)}</td><td>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}${obsPoor(x.r)?`<p class="hint" style="margin:4px 0 0">아쉬움: ${esc(obsPoor(x.r))}</p>`:""}</td>${HYP.map(h=>`<td>${hcell(x.r,h)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  $("#sum-mobile").innerHTML=all.map(x=>`<div class="blk"><div>${who(x)}</div><div class="row"><span class="who">결과</span><div>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}${obsPoor(x.r)?`<p class="hint" style="margin:0">아쉬움: ${esc(obsPoor(x.r))}</p>`:""}</div></div>${HYP.map(h=>`<div class="row"><span class="who">${esc(h.tag.split(" · ")[0])}</span><div>${hcell(x.r,h)}</div></div>`).join("")}</div>`).join("")||'<p class="empty">아직 일정이 없습니다.</p>';
+  el.innerHTML=`<table class="sum"><thead><tr><th style="width:170px">고객</th><th style="width:110px">결과</th>${HYP.map(h=>`<th>${esc(h.tag)}</th>`).join("")}</tr></thead><tbody>${all.map(x=>`<tr><td>${who(x)}</td><td>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}</td>${HYP.map(h=>`<td>${hcell(x.r,h)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  $("#sum-mobile").innerHTML=all.map(x=>`<div class="blk"><div>${who(x)}</div><div class="row"><span class="who">결과</span><div>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}</div></div>${HYP.map(h=>`<div class="row"><span class="who">${esc(h.tag.split(" · ")[0])}</span><div>${hcell(x.r,h)}</div></div>`).join("")}</div>`).join("")||'<p class="empty">아직 일정이 없습니다.</p>';
   const live=all.filter(x=>!x.st.canceled),rc={};live.forEach(x=>{const t=get(x.r,"hyp.h2a.route");if(t)rc[t]=(rc[t]||0)+1});
   $("#sum-tally").innerHTML=`<li>전체 ${live.length}건 중 기록 완료 ${live.filter(x=>recState(x.r)==="done").length}건${all.length>live.length?` <span class="hint">(방문 취소 ${all.length-live.length}건 제외)</span>`:""}</li><li>신청 경로 · ${Object.keys(rc).length?esc(Object.entries(rc).map(([k,n])=>`${k} ${n}`).join(" / ")):`<span class="empty">아직 입력 없음</span>`}</li><li class="hint">기록 완료 = 방문 결과와 현장 이야기가 모두 입력된 건</li>`;
+  const rtag={"좋음":"g","아쉬움":"w"};
+  $("#sum-obs").innerHTML=OBS.map(o=>`<div class="blk"><b>${o[1]}</b>${VISITS.map(v=>{const r=get(S.data,`${v.id}.obs.${o[0]}.r`),m=get(S.data,`${v.id}.obs.${o[0]}.m`);return (r||m)?`<div class="row"><span class="who">${esc(v.who)}</span><div>${r?`<span class="v ${rtag[r]||"n"}">${esc(r)}</span>`:""}${m?`<p>${esc(m)}</p>`:""}</div></div>`:""}).join("")||`<span class="empty">아직 입력 없음</span>`}</div>`).join("");
   $("#sum-ideas").innerHTML=VISITS.map(v=>{const e=get(S.data,v.id+".engineer"),i=get(S.data,v.id+".ideas");return (e||i)?`<div class="blk"><b>${esc(v.who)} · ${esc(v.team)}</b>${e?`<div class="row"><span class="who">엔지니어</span><div><p>${esc(e)}</p></div></div>`:""}${i?`<div class="row"><span class="who">아이디어</span><div><p>${esc(i)}</p></div></div>`:""}</div>`:""}).join("")||'<p class="empty" style="margin:0">아직 입력 없음</p>';
 }
 function sumView(){
   return `<section class="view" data-view="sum" hidden>
   <div class="card"><h2>기록 현황</h2><ul class="plain" id="sum-tally"></ul></div>
   <div class="card"><h2>고객별 비교</h2><p class="hint">각 동행 탭에서 고객별로 입력한 내용이 자동으로 모임. 보고서 작성 시 이 표를 기준으로.</p><div class="tbl sum-t" id="sum-body"></div><div class="sum-m" id="sum-mobile"></div></div>
+  <div class="card"><h2>관찰 포인트 비교 <span class="tag">가설 1</span></h2><div class="sum-m" style="display:block" id="sum-obs"></div></div>
   <div class="card"><h2>엔지니어님 이야기 · 개선 아이디어</h2><div class="sum-m" style="display:block" id="sum-ideas"></div></div>
   </section>`;
 }
