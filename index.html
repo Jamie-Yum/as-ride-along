@@ -197,7 +197,7 @@ const HYP=[
    q:"AS 신청 후 기간에 대해서는 어떻게 생각하세요? (과정 설명 후) 이런 과정을 아시면 좀 이해가 되실까요?"},
 ];
 
-const S={data:{},db:null,pending:{},timers:{},tab:"guide",sel:{},stopsKey:{},closed:{}};
+const S={data:{},db:null,pending:{},timers:{},tab:"sum",sel:{},stopsKey:{},closed:{}};
 try{S.sel=JSON.parse(localStorage.getItem("sel")||"{}")}catch(e){}
 try{S.tab=localStorage.getItem("tab")||"guide"}catch(e){}
 const $=(s,r=document)=>r.querySelector(s);
@@ -208,7 +208,7 @@ const status=t=>{$("#status").textContent=t};
 
 /* ---------- 화면 구성 ---------- */
 function tabs(){
-  const items=[["guide","공통 가이드","질문·관찰·일정","질문·일정"],...VISITS.map((v,i)=>[v.id,`동행 ${i+1} · ${v.who}`,`${v.day} ${v.team}`,v.team]),["sum","종합 비교","고객별 한눈에","고객별"]];
+  const items=[["sum","종합 비교","고객별 한눈에","고객별"],["guide","공통 가이드","질문·관찰·일정","질문·일정"],...VISITS.map((v,i)=>[v.id,`동행 ${i+1} · ${v.who}`,`${v.day} ${v.team}`,v.team])];
   $("#tabs").innerHTML=items.map(([id,a,b,c])=>`<button role="tab" id="tab-${id}" data-tab="${id}" aria-selected="${S.tab===id}">${esc(a)}<small class="sl">${esc(b)}</small><small class="ss">${esc(c)}</small></button>`).join("");
 }
 function show(id){
