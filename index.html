@@ -91,6 +91,8 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .b.r{background:var(--bad-soft);color:var(--bad);border-color:transparent;font-weight:600}
 .b.n2{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-weight:600}
 .b.ch{background:var(--paper);color:var(--ink);white-space:normal}
+.b.x{background:var(--ink);color:var(--paper);border-color:transparent;font-weight:600}
+.stop.cx{opacity:.55}.stop.cx .n{text-decoration:line-through}
 .b.ok{background:var(--good-soft);color:var(--good);border-color:transparent}
 .b.ing{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .form-area{display:flex;flex-direction:column;gap:18px;scroll-margin-top:90px}
@@ -301,7 +303,7 @@ function recState(r){
 }
 function badges(st,r){
   const s=recState(r);
-  return `<span class="b ${st.round&&st.round!=="1차"?"n2":""}">${esc(st.round||"")}</span>${st.alert?'<span class="b r">민원 주의</span>':""}${st.channel?`<span class="b ch">${esc(st.channel)}</span>`:""}${s==="done"?'<span class="b ok">기록 완료</span>':s==="ing"?'<span class="b ing">기록 중</span>':""}`;
+  return (st.canceled?`<span class="b x">방문 취소</span>`:"")+`<span class="b ${st.round&&st.round!=="1차"?"n2":""}">${esc(st.round||"")}</span>${st.alert?'<span class="b r">민원 주의</span>':""}${st.channel?`<span class="b ch">${esc(st.channel)}</span>`:""}${s==="done"?'<span class="b ok">기록 완료</span>':s==="ing"?'<span class="b ing">기록 중</span>':""}`;
 }
 function selOf(vid){const list=stopsOf(vid);const s=S.sel[vid];return list.find(x=>x.id===s)||list[0]}
 function renderStops(vid){
@@ -315,7 +317,7 @@ function renderStops(vid){
   el.dataset.key=key;
   const f=$(`#${vid}-form`),home=$(`#${vid}-home`);if(f&&el.contains(f))home.after(f);
   if(!list.length){el.innerHTML=`<p class="empty" style="margin:0">아직 방문 일정이 없습니다. 일정을 받으면 여기에 추가됩니다.</p>`;return}
-  el.innerHTML=list.map((st,n)=>`<button type="button" class="stop ${cur&&cur.id===st.id?"sel":""}" data-stop="${vid}|${esc(st.id)}"><span class="t">${n+1}. ${esc(st.time)}</span><span class="n">${esc(st.name)}<span class="a">${esc(st.area)} · ${esc((st.item||"").split(" (")[0])}</span></span><span class="badges">${badges(st,get(S.data,`${vid}.rec.${st.id}`))}</span></button>`).join("");
+  el.innerHTML=list.map((st,n)=>`<button type="button" class="stop ${cur&&cur.id===st.id?"sel":""} ${st.canceled?"cx":""}" data-stop="${vid}|${esc(st.id)}"><span class="t">${n+1}. ${esc(st.time)}</span><span class="n">${esc(st.name)}<span class="a">${esc(st.area)} · ${esc((st.item||"").split(" (")[0])}</span></span><span class="badges">${badges(st,get(S.data,`${vid}.rec.${st.id}`))}</span></button>`).join("");
   placeForm(vid);
 }
 const MQ=matchMedia("(max-width:640px)");
@@ -380,11 +382,11 @@ function renderSum(){
   const hcell=(r,h)=>{const extra=[h.pick&&get(r,`hyp.${h.k}.${h.pick.f}`),h.pick2&&get(r,`hyp.${h.k}.${h.pick2.f}`),h.multi&&(get(r,`hyp.${h.k}.${h.multi.f}`)||[]).join(", ")].filter(Boolean).join(" · ");
     return vtag(get(r,`hyp.${h.k}.v`))+(extra?`<p class="hint" style="margin:0 0 4px">${esc(extra)}</p>`:"")+txt(get(r,`hyp.${h.k}.m`))};
   const all=[];VISITS.forEach((v,vi)=>stopsOf(v.id).forEach((st,n)=>all.push({v,vi,st,n,r:get(S.data,`${v.id}.rec.${st.id}`)||{}})));
-  const who=x=>`<b>${esc(x.v.who)} · ${x.n+1}</b> ${esc(x.st.name)}<br><span class="hint">${esc(x.st.round)}${x.st.alert?" · 민원 주의":""} · ${esc((x.st.item||"").split(" (")[0])}</span>`;
+  const who=x=>`<b>${esc(x.v.who)} · ${x.n+1}</b> ${esc(x.st.name)}${x.st.canceled?" <span class=\"b x\">방문 취소</span>":""}<br><span class="hint">${esc(x.st.round)}${x.st.alert?" · 민원 주의":""} · ${esc((x.st.item||"").split(" (")[0])}</span>`;
   const obsPoor=r=>OBS.filter(o=>get(r,`obs.${o[0]}.r`)==="아쉬움").map(o=>o[1]).join(", ");
   el.innerHTML=`<table class="sum"><thead><tr><th style="width:170px">고객</th><th style="width:110px">결과 · 아쉬운 점</th>${HYP.map(h=>`<th>${esc(h.tag)}</th>`).join("")}</tr></thead><tbody>${all.map(x=>`<tr><td>${who(x)}</td><td>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}${obsPoor(x.r)?`<p class="hint" style="margin:4px 0 0">아쉬움: ${esc(obsPoor(x.r))}</p>`:""}</td>${HYP.map(h=>`<td>${hcell(x.r,h)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   $("#sum-mobile").innerHTML=all.map(x=>`<div class="blk"><div>${who(x)}</div><div class="row"><span class="who">결과</span><div>${txt(get(x.r,"visit.result"))||'<span class="empty">–</span>'}${obsPoor(x.r)?`<p class="hint" style="margin:0">아쉬움: ${esc(obsPoor(x.r))}</p>`:""}</div></div>${HYP.map(h=>`<div class="row"><span class="who">${esc(h.tag.split(" · ")[0])}</span><div>${hcell(x.r,h)}</div></div>`).join("")}</div>`).join("")||'<p class="empty">아직 일정이 없습니다.</p>';
-  $("#sum-tally").innerHTML=HYP.map(h=>{const c={};all.forEach(x=>{const t=get(x.r,`hyp.${h.k}.v`);if(t)c[t]=(c[t]||0)+1});const s=Object.entries(c).map(([k,n])=>`${k} ${n}`).join(" / ");return `<li><b>${esc(h.tag)}</b> · ${s?esc(s):'<span class="empty">아직 판정 없음</span>'}</li>`}).join("")+`<li class="hint">전체 ${all.length}건 중 기록 완료 ${all.filter(x=>recState(x.r)==="done").length}건</li>`;
+  $("#sum-tally").innerHTML=HYP.map(h=>{const c={};all.forEach(x=>{const t=get(x.r,`hyp.${h.k}.v`);if(t)c[t]=(c[t]||0)+1});const s=Object.entries(c).map(([k,n])=>`${k} ${n}`).join(" / ");return `<li><b>${esc(h.tag)}</b> · ${s?esc(s):'<span class="empty">아직 판정 없음</span>'}</li>`}).join("")+`<li class="hint">전체 ${all.filter(x=>!x.st.canceled).length}건 중 기록 완료 ${all.filter(x=>!x.st.canceled&&recState(x.r)==="done").length}건${all.some(x=>x.st.canceled)?` (방문 취소 ${all.filter(x=>x.st.canceled).length}건 제외)`:""}</li>`;
   $("#sum-ideas").innerHTML=VISITS.map(v=>{const e=get(S.data,v.id+".engineer"),i=get(S.data,v.id+".ideas");return (e||i)?`<div class="blk"><b>${esc(v.who)} · ${esc(v.team)}</b>${e?`<div class="row"><span class="who">엔지니어</span><div><p>${esc(e)}</p></div></div>`:""}${i?`<div class="row"><span class="who">아이디어</span><div><p>${esc(i)}</p></div></div>`:""}</div>`:""}).join("")||'<p class="empty" style="margin:0">아직 입력 없음</p>';
 }
 function sumView(){
