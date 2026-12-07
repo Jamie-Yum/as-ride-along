@@ -116,6 +116,10 @@ ol.steps,ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column
 .s-story{--sc:#1E7F4F;--sc-soft:#E3F3EA}
 .s-obs{--sc:#0E7C86;--sc-soft:#E1F3F4}
 .s-day{--sc:#A86200;--sc-soft:#FBF0DC}
+.s-rev{--sc:#B4235A;--sc-soft:#FBE7EF}
+.s-rev .lead{font-size:1rem;font-weight:600;background:var(--sc-soft);border-radius:8px;padding:12px 14px;margin:0 0 12px;white-space:pre-wrap}
+.s-rev h3{color:var(--sc)}
+.s-rev .sum{min-width:560px}
 .s-hyp .hyp{background:var(--sc-soft);border:0;border-radius:8px;padding:12px 14px;margin-top:10px}
 .s-hyp .hyp:first-of-type{margin-top:0;padding-top:12px}
 .s-hyp .hyp .claim{background:var(--paper)}
@@ -315,6 +319,7 @@ function visitView(v,i){
     <label class="f" style="margin-top:10px">개선 아이디어<textarea id="${p}-idea" data-path="${p}.ideas"></textarea></label>
     <p class="status" id="${p}-saved" style="margin:10px 0 0"></p>
   </div>
+  <div id="${p}-review" style="display:contents"></div>
   <div class="pager"><button type="button" data-tab="${i?VISITS[i-1].id:"guide"}">← ${i?`동행 ${i}`:"공통 가이드"}</button><button type="button" data-tab="${VISITS[i+1]?VISITS[i+1].id:"sum"}">${VISITS[i+1]?`동행 ${i+2}`:"종합 비교"} →</button></div>
   </section>`;
 }
@@ -398,6 +403,37 @@ function renderForm(vid){
   </div>`;
 }
 
+function renderReview(vid){
+  const el=$(`#${vid}-review`);if(!el)return;
+  const rv=get(S.data,vid+".review"),key=JSON.stringify(rv||"");
+  if(el.dataset.key===key)return;el.dataset.key=key;
+  if(!rv){el.innerHTML="";return}
+  const P=t=>`<p>${esc(t)}</p>`,ul=a=>a&&a.length?`<ul class="plain">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
+  const tbl=(head,rows)=>`<div class="tbl"><table class="sum"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const parts=[["rv1","한눈에 보기"],["rv2","가설 판정"],["rv3","재방문 이유"],["rv4","개선 방향"],["rv5","다음 행동"]];
+  el.innerHTML=`<div class="divider"><span>동행 리뷰 정리${rv.by?` · ${esc(rv.by)}님`:""}</span></div>
+  <div class="toc">${parts.map(([c,t],i)=>`<button type="button" class="toc-i s-rev" data-jump=".${c}"><span class="num">${i+1}</span>${t}</button>`).join("")}</div>
+  <div class="card sec s-rev rv1"><h2><span class="num">1</span>한눈에 보기</h2>
+    <p class="lead">${esc(rv.summary)}</p>
+    ${rv.metrics?`<h3>관리 중인 AS 지표</h3>${ul(rv.metrics)}`:""}
+    ${rv.scenes?`<h3>기억할 장면</h3>${ul(rv.scenes)}`:""}
+    ${rv.caveat?`<div class="note" style="margin-top:12px"><b>읽을 때 주의할 점</b><br>${esc(rv.caveat)}</div>`:""}
+  </div>
+  <div class="card sec s-rev rv2"><h2><span class="num">2</span>가설 판정</h2>
+    ${tbl(["가설","판정","현장에서 본 것"],(rv.hyp||[]).map(h=>[esc(h.h),`<span class="v ${h.c||"n"}">${esc(h.v)}</span>`,P(h.m)]))}
+  </div>
+  <div class="card sec s-rev rv3"><h2><span class="num">3</span>재방문 이유 <span class="hint" style="margin:0;font-weight:400">엔지니어님 이야기 기준</span></h2>
+    ${tbl(["재방문 이유","현장에서 들은 것","신청 단계에서 줄일 수 있나"],(rv.revisit||[]).map(r=>[esc(r.why),P(r.heard),`<b>${esc(r.cut)}</b>`]))}
+    ${rv.revisitNote?`<p class="lead" style="margin:12px 0 0">${esc(rv.revisitNote)}</p>`:""}
+  </div>
+  <div class="card sec s-rev rv4"><h2><span class="num">4</span>개선 방향</h2>
+    ${tbl(["개선","무엇을 바꾸나","기대 효과","확인 지표"],(rv.improve||[]).map(r=>[`<b>${esc(r.name)}</b>`,P(r.what),P(r.effect),P(r.check)]))}
+    ${rv.improveNote?`<p class="hint" style="margin:10px 0 0">${esc(rv.improveNote)}</p>`:""}
+  </div>
+  <div class="card sec s-rev rv5"><h2><span class="num">5</span>다음 행동</h2>
+    ${tbl(["#","할 일","시점","성공 기준"],(rv.actions||[]).map((a,i)=>[i+1,P(a.t),P(a.when),P(a.goal)]))}
+  </div>`;
+}
 function renderSum(){
   const el=$("#sum-body");if(!el)return;
   const txt=t=>t?`<p>${esc(t)}</p>`:"";
@@ -440,7 +476,7 @@ function fill(){
   fillTel();
   VISITS.forEach(v=>{const key=JSON.stringify(stopsOf(v.id));const f=$(`#${v.id}-form`);const cur=selOf(v.id);
     if(S.stopsKey[v.id]!==key||(f&&f.dataset.sid!==(cur?cur.id:""))){S.stopsKey[v.id]=key;renderForm(v.id)}
-    renderStops(v.id)});
+    renderStops(v.id);renderReview(v.id)});
   document.querySelectorAll("[data-path]").forEach(el=>{
     const path=el.dataset.path;if(S.pending[path]!==undefined)return;
     const val=get(S.data,path);
